@@ -15,6 +15,8 @@
    docker-compose up -d
    ```
 
+![Captura 1](Captura01-T2.png)
+
 ---
 
 ## 2. Crear el visor de sesión `mostrar_sesion.php`
@@ -46,6 +48,8 @@
    ```
 
 2. Esta página te permitirá ver: usuario autenticado, si la sesión está activa, hora de inicio y cookies.
+
+![Captura 2](Captura02-T2.png)
 
 ---
 
@@ -82,9 +86,13 @@
    </html>
    ```
 
+![Captura 3-1](Captura03-01-T2.png)
+
 2. Acceder desde el navegador a:
 
    - `http://localhost/session.php` (o la ruta equivalente según tu vhost).
+
+![Captura 3-2](Captura03-02-T2.png)
 
 3. Probar funcionamiento normal:
 
@@ -92,20 +100,21 @@
    - Ver que la URL queda como `http://localhost/session.php?user=admin`.
    - Comprobar el mensaje "Sesión iniciada como: admin" y pulsar el enlace a `mostrar_sesion.php`.
 
+![Captura 3-3](Captura03-03-T2.png)
+
+![Captura 3-4](Captura03-04-T2.png)
+
 4. Probar vulnerabilidad por manipulación de URL:
 
    - Cambiar manualmente la URL a `?user=SuperAdmin` y comprobar que asume el nuevo usuario sin autenticación real.
+
+![Captura 3-5](Captura03-05-T2.png)
 
 5. Probar inyección de XSS:
 
    - En el campo usuario introducir: `<script>alert(1)</script>` y comprobar la ejecución del script (si el navegador lo permite).
 
-6. Tomar capturas de:
-
-   - Formulario inicial.
-   - Sesión iniciada con `admin`.
-   - Sesión manipulada con `SuperAdmin`.
-   - Prueba de XSS.
+![Captura 3-6](Captura03-06-T2.png)
 
 ---
 
@@ -119,6 +128,10 @@
 4. Seleccionar la petición a `session.php`.
 5. En **Headers → Response Headers**, localizar `Set-Cookie` con `PHPSESSID=...`.
 6. Tomar captura donde se vea la cookie de sesión y el host (`localhost`).
+
+![Captura 4-1](Captura04-01-T2.png)
+
+![Captura 4-2](Captura04-02-T2.png)
 
 ### 4.2. Captura por MITM con Wireshark
 
@@ -138,11 +151,10 @@
 4. Volver a cargar la página vulnerable para generar tráfico.
 5. En Wireshark, localizar el paquete con la cabecera `Cookie: PHPSESSID=...`.
 6. Abrir los detalles del paquete, desplegar **Hypertext Transfer Protocol** y revisar las cabeceras.
-7. Tomar capturas de:
 
-   - Lista de interfaces / tráfico.
-   - Paquete filtrado con `http.cookie`.
-   - Detalle del paquete con la cookie.
+![Captura 4-3](Captura04-03-T2.png)
+
+![Captura 4-4](Captura04-04-T2.png)
 
 ### 4.3. Uso de la cookie robada
 
@@ -158,10 +170,7 @@
    curl -b "PHPSESSID=VALOR_ROBADO" http://localhost/session.php
    ```
 
-3. Tomar capturas de:
-
-   - Modificación de la cookie en Application → Cookies.
-   - Resultado de la sesión secuestrada (mismo usuario que la víctima).
+![Captura 4-5](Captura04-05-T2.png)
 
 ---
 
@@ -257,11 +266,15 @@
    </html>
    ```
 
+![Captura 5-1](Captura05-01-T2.png)
+
 2. Editar `mostrar_sesion.php` para que el enlace vuelva a `session1.php`:
 
    ```php
    echo '<p><a href="session1.php"> Volver a sesion1.php</a></p>';
    ```
+
+![Captura 5-2](Captura05-02-T2.png)
 
 ### 5.2. Pruebas con `session1.php`
 
@@ -275,19 +288,19 @@
 
    - Acceder usando `http://pps.edu/session1.php` o similar según configuración actual.
 
+![Captura 5-3](Captura05-03-T2.png)
+
+![Captura 5-4](Captura05-04-T2.png)
+
 2. Probar:
 
    - Inicio de sesión con un usuario cualquiera, ver mensaje "Sesión iniciada como: …".
    - Enlace a `mostrar_sesion.php` mostrando IP, hora de inicio, cookies.
    - Comportamiento cuando cambia la IP (si puedes simularlo) o tras 30 min de inactividad (puedes bajar el tiempo en pruebas para verlo antes).
 
-3. Capturas sugeridas:
+![Captura 5-5](Captura05-05-T2.png)
 
-   - Formulario y mensaje de sesión válida.
-   - Detalles de sesión en `mostrar_sesion.php` usando `session1.php`.
-   - Mensaje de error por sesión inválida (IP distinta o timeout).
-
-4. Explicar brevemente en tu README (con tus palabras) las mejoras respecto a `session.php`:
+3. Explicar brevemente en tu README (con tus palabras) las mejoras respecto a `session.php`:
 
    - Regeneración de ID de sesión.
    - Validación de IP.
@@ -304,7 +317,7 @@
 1. Entrar en el contenedor PHP/Apache:
 
    ```bash
-   docker exec -it lamp-php84 /bin/bash
+   docker exec -it lamp-php83 /bin/bash
    ```
 
 2. Crear directorio y certificados:
@@ -312,9 +325,11 @@
    ```bash
    mkdir /etc/apache2/ssl
    cd /etc/apache2/ssl
-   openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout localhost.key -out localhost.crt
+   openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/apache2/ssl/localhost.key -out /etc/apache2/ssl/localhost.crt -subj "/C=ES/ST=State/L=City/O=Org/CN=pps.edu"
    exit
    ```
+   
+![Captura 6-1](Captura06-01-T2.png)
 
 ### 6.2. Configurar vhost SSL
 
@@ -322,40 +337,44 @@
 
    ```conf
    <VirtualHost *:80>
-
        ServerName www.pps.edu
-
        ServerAdmin webmaster@localhost
        DocumentRoot /var/www/html
 
        ErrorLog ${APACHE_LOG_DIR}/error.log
        CustomLog ${APACHE_LOG_DIR}/access.log combined
-
    </VirtualHost>
 
    <VirtualHost *:443>
        ServerName www.pps.edu
-
+       ServerAdmin webmaster@localhost
        DocumentRoot /var/www/html
 
-       #activar uso del motor de protocolo SSL
        SSLEngine on
        SSLCertificateFile /etc/apache2/ssl/localhost.crt
        SSLCertificateKeyFile /etc/apache2/ssl/localhost.key
+
        <Directory /var/www/html>
            AllowOverride All
            Require all granted
        </Directory>
+
+       ErrorLog ${APACHE_LOG_DIR}/error.log
+       CustomLog ${APACHE_LOG_DIR}/access.log combined
    </VirtualHost>
    ```
+
+![Captura 6-2](Captura06-02-T2.png)
 
 2. Habilitar SSL y recargar Apache:
 
    ```bash
-   docker exec -it lamp-php84 /bin/bash -c "a2enmod ssl; service apache2 reload"
+   docker exec -it lamp-php83 /bin/bash -c "a2enmod ssl; service apache2 reload"
    # añadir pps.edu a /etc/hosts del contenedor
-   docker exec -it lamp-php84 /bin/bash -c "echo '127.0.0.1 pps.edu www.pps.edu'>> /etc/hosts"
+   docker exec -it lamp-php83 /bin/bash -c "echo '127.0.0.1 pps.edu www.pps.edu'>> /etc/hosts"
    ```
+
+![Captura 6-3](Captura06-03-T2.png)
 
 3. En el host, añadir también a `/etc/hosts`:
 
@@ -367,15 +386,7 @@
 
    - `https://www.pps.edu/session1.php` (o según ruta de tus scripts).
 
-5. Verificar cookie de sesión con flag Secure:
-
-   - DevTools → Application → Storage → Cookies → `pps.edu`.
-   - Comprobar que la cookie de PHP tiene `Secure` activo.
-
-6. Capturas:
-
-   - Navegador con `https://pps.edu/...` y candado (aunque sea self-signed).
-   - Vista de la cookie con flag Secure.
+![Captura 6-4](Captura06-04-T2.png)
 
 ---
 
@@ -486,11 +497,15 @@
    </html>
    ```
 
+![Captura 7-1](Captura07-01-T2.png)
+
 2. Editar `mostrar_sesion.php` para probarlo con `session2.php`:
 
    ```php
    echo '<p><a href="session2.php"> Volver a sesion2.php</a></p>';
    ```
+
+![Captura 7-2](Captura07-02-T2.png)
 
 ### 7.2. Pruebas con `session2.php`
 
@@ -505,26 +520,9 @@
    - Pulsar en "Cerrar sesión" y comprobar que se destruye la sesión y se muestra el mensaje correspondiente.
    - Ver detalles de la sesión con `mostrar_sesion.php` (IP, user-agent, cookies, etc.).
 
-3. Comprobar que:
+![Captura 7-3](Captura07-03-T2.png)
 
-   - El navegador siempre redirige HTTP → HTTPS.
-   - La cookie de sesión tiene `Secure`, `HttpOnly` y `SameSite=Strict`.
-
-4. Capturas sugeridas:
-
-   - Formulario e inicio de sesión en `session2.php`.
-   - Vista de `mostrar_sesion.php` con `session2.php`.
-   - Botón de cerrar sesión y pantalla tras logout.
-   - Cookie en DevTools mostrando las flags de seguridad.
-
-5. En tu README, con tus palabras, explicar mejoras de `session2.php` frente a `session1.php`:
-
-   - Redirección forzada a HTTPS.
-   - `SameSite=Strict`.
-   - Validación combinada de IP + user-agent.
-   - Control de tiempo de inactividad.
-   - Control de intentos.
-   - Logout explícito.
+![Captura 7-4](Captura07-04-T2.png)
 
 ---
 
@@ -545,56 +543,4 @@
    docker compose down
    ```
 
----
-
-## 9. Entrega
-
-1. Crear un documento Markdown (por ejemplo el propio `README.md` del repo) donde:
-
-   - Pegues las capturas de pantalla de las pruebas con:
-     - `session.php` (vulnerable).
-     - `session1.php` (primeras mitigaciones).
-     - `session2.php` (código endurecido).
-
-   - Entre capturas expliques brevemente, con tus palabras:
-     - Qué vulnerabilidades se observan en `session.php`.
-     - Qué mejoras de seguridad introducen `session1.php` y `session2.php` (sesiones, cookies, HTTPS, IP, user-agent, expiración, logout, etc.).
-
-2. Entregar este archivo según modalidad:
-
-   - Online: usarlo en la Tarea de la Unidad 3 indicada.
-   - Presencial: subir a la plataforma el Markdown generado.
-
----
-
-## 10. Resumen rápido de comandos
-
-```bash
-# Desde la carpeta del entorno LAMP
-sudo ./restaurarConfiguracionOriginal.sh
-docker-compose up -d
-
-# Dentro del contenedor para certificados y SSL
-docker exec -it lamp-php84 /bin/bash
-mkdir /etc/apache2/ssl
-cd /etc/apache2/ssl
-openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout localhost.key -out localhost.crt
-exit
-
-# Habilitar SSL y recargar Apache
-docker exec -it lamp-php84 /bin/bash -c "a2enmod ssl; service apache2 reload"
-docker exec -it lamp-php84 /bin/bash -c "echo '127.0.0.1 pps.edu www.pps.edu'>> /etc/hosts"
-
-# Analizar tráfico con Wireshark
-sudo wireshark
-
-# Probar cookie robada con curl
-curl -b "PHPSESSID=VALOR_ROBADO" http://localhost/session.php
-
-# Guardar configuraciones y restaurar
-sudo ./guardarConfiguraciones.sh GIS
-sudo ./restaurarConfiguracionOriginal.sh
-
-# Apagar el entorno
-docker compose down
-```
+![Captura 8-1](Captura08-01-T2.png)
